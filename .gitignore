@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+config.toml
+data/runtime_store.json
+benchmarks/out/
+*.egg-info/
+
+backups/

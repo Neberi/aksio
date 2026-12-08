@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+<h1>{{ item.title }}</h1>
+<div class="meta">{{ item.kind | kind_ru }}{% if item.author %} · {{ item.author }}{% endif %} · Опубликовано: {{ item.published_at | datetime_ru }}</div>
+{% if item.kind == "event" %}
+<p class="meta">Время проведения: {{ item.event_start | datetime_ru }} — {{ item.event_end | datetime_ru }}</p>
+{% endif %}
+<p><em>{{ item.summary }}</em></p>
+<div>{{ item.body }}</div>
+{% if item.source_url %}<p><a href="{{ item.source_url }}">Источник</a></p>{% endif %}
+{% endblock %}

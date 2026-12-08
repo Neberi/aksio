@@ -1,0 +1,13 @@
+# Скопируйте в config.toml и измените значения.
+# Путь к конфигу можно задать переменной окружения AKSIO_CONFIG.
+
+[app]
+data_path = "data/runtime_store.json"   # рабочее хранилище (создаётся из seed при первом запуске)
+seed_path = "data/content_seed.json"
+schema_path = "data/content_schema.json"
+
+[auth]
+editor_token = "REPLACE_WITH_RANDOM_TOKEN"
+secret_key = "REPLACE_WITH_RANDOM_SECRET"
+session_max_age = 3600
+cookie_secure = false # установите true при работе через HTTPS

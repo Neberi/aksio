@@ -1,0 +1,126 @@
+{
+  "contract_version": 1,
+  "input": "content_seed.json",
+  "reference_clock": "2026-09-15T09:00:00Z",
+  "defaults": {
+    "q": "",
+    "kind": null,
+    "topic": null,
+    "page": 1,
+    "page_size": 10
+  },
+  "public_ids": [
+    "event-002",
+    "news-001",
+    "pub-007",
+    "news-002",
+    "pub-006",
+    "news-003",
+    "pub-005",
+    "pub-003",
+    "pub-004",
+    "event-001",
+    "pub-002",
+    "pub-001"
+  ],
+  "public_slugs": [
+    "event-cennosti",
+    "news-seminar",
+    "obrazovanie-voprosy",
+    "news-zametki",
+    "elka-simvol",
+    "news-chitateli",
+    "etika-issledovaniya",
+    "obshchestvo-dialog",
+    "molodezh-vybor",
+    "event-kruglyy-stol",
+    "istoriya-idey",
+    "cennosti-obrazovaniya"
+  ],
+  "hidden_ids": [
+    "pub-008",
+    "pub-009",
+    "pub-010",
+    "news-004",
+    "event-003",
+    "event-004"
+  ],
+  "hidden_slugs": [
+    "draft-istorii",
+    "draft-dialoga",
+    "archived-cennosti",
+    "draft-news",
+    "draft-event",
+    "archived-event"
+  ],
+  "search_cases": [
+    {
+      "q": "ЁЛКА!!!",
+      "must_include": [
+        "pub-006"
+      ],
+      "must_exclude": []
+    },
+    {
+      "q": "елка",
+      "must_include": [
+        "pub-006"
+      ],
+      "must_exclude": []
+    },
+    {
+      "q": "МОЛОДЕЖЬ",
+      "must_include": [
+        "pub-004"
+      ],
+      "must_exclude": []
+    },
+    {
+      "q": "образован",
+      "must_include": [],
+      "must_exclude": [
+        "pub-001",
+        "pub-007",
+        "event-002"
+      ]
+    },
+    {
+      "q": "СКРЫТЫЙЧЕРНОВИК",
+      "must_include": [],
+      "must_exclude": [
+        "pub-008"
+      ]
+    },
+    {
+      "q": "СКРЫТЫЙАРХИВ",
+      "must_include": [],
+      "must_exclude": [
+        "pub-010"
+      ]
+    }
+  ],
+  "detail_cases": [
+    {
+      "slug": "etika-issledovaniya",
+      "expected_status": 200,
+      "expected_id": "pub-005"
+    },
+    {
+      "slug": "event-cennosti",
+      "expected_status": 200,
+      "expected_id": "event-002"
+    },
+    {
+      "slug": "draft-istorii",
+      "expected_status": 404
+    },
+    {
+      "slug": "archived-cennosti",
+      "expected_status": 404
+    },
+    {
+      "slug": "missing-item",
+      "expected_status": 404
+    }
+  ]
+}

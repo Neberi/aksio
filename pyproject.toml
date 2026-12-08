@@ -1,0 +1,9 @@
+[project]
+name = "aksio"
+version = "0.1.0"
+description = "Aksio: small content service (publications, news, events) with a two-layer validator"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

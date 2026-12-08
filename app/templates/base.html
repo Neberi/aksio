@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ request.cookies.get('aksio_csrf', '') }}">
+  <title>{% block title %}Aksio{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <nav class="site-nav">
+  <a class="brand" href="/">Aksio</a>
+  <a href="/about">Об Институте</a>
+  <a href="/directions">Направления</a>
+  <a href="/materials">Публикации</a>
+  <a href="/news">Новости</a>
+  <a href="/events">Мероприятия</a>
+  <a href="/contacts">Контакты</a>
+  <a href="/editor/login">Редактор</a>
+</nav>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

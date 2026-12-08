@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Вход редактора — Aksio{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Вход редактора</h1>
+  <p class="meta">Доступ предназначен для сотрудника, управляющего содержанием сайта.</p>
+  <form id="login-form" class="stack">
+    <label for="token">Токен доступа</label>
+    <input id="token" name="token" type="password" autocomplete="current-password" required>
+    <button type="submit">Войти</button>
+  </form>
+  <p id="login-message" class="message" role="status" aria-live="polite"></p>
+</section>
+<script>
+document.getElementById("login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const message = document.getElementById("login-message");
+  const body = new URLSearchParams({token: document.getElementById("token").value});
+  try {
+    const response = await fetch("/editor/login", {method: "POST", body});
+    if (!response.ok) throw new Error("Неверный токен доступа. Проверьте его и попробуйте ещё раз.");
+    window.location.href = "/editor/";
+  } catch (error) {
+    message.textContent = error.message;
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+# Скопируйте в config.toml и измените значения.
+# Путь к конфигу можно задать переменной окружения AKSIO_CONFIG.
+
+[app]
+data_path = "data/restore_test.json"  # рабочее хранилище (создаётся из seed при первом запуске)
+seed_path = "data/content_seed.json"
+schema_path = "data/content_schema.json"
+
+[auth]
+editor_token = "j5SyuN0hnAezEklhEqd28OAE4gAatWj3IDtZqierjtk"
+secret_key = "pH7wVGY-pScfstcNbSqXH77UVXN14s3CnEwW4x9JJF1aKVJK-hbU_gkbs2MXsp5-"
+session_max_age = 3600
+cookie_secure = false

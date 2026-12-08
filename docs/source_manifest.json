@@ -1,0 +1,84 @@
+{
+  "contract_version": 1,
+  "encoding": "UTF-8",
+  "reference_clock": "2026-09-15T09:00:00Z",
+  "archive_file_count": 11,
+  "self": "manifest.json",
+  "self_hash_excluded": true,
+  "self_hash_note": "A file cannot include its own stable SHA-256; all other delivered files are hashed below.",
+  "counts": {
+    "seed_records": 18,
+    "seed_public": 12,
+    "seed_draft": 4,
+    "seed_archived": 2,
+    "seed_by_kind": {
+      "event": 4,
+      "news": 4,
+      "publication": 10
+    },
+    "invalid_records": 34,
+    "invalid_errors": 34,
+    "invalid_bad_rows": 32,
+    "public_list_cases": 28,
+    "public_detail_cases": 5,
+    "benchmark_sizes": [
+      100,
+      1000,
+      10000
+    ],
+    "benchmark_default_seed": 424242,
+    "verified_source_articles": 3
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 5767,
+      "sha256": "ea913980d0ee7c6bfecc1940b43712ed732090266ab32c67254183b9adae0c57"
+    },
+    {
+      "path": "DATA_CONTRACT.md",
+      "bytes": 22257,
+      "sha256": "c7bb33b7a6421a4b39bdbab9234725f01d7181b34495942674a810498d78b0be"
+    },
+    {
+      "path": "content_schema.json",
+      "bytes": 3931,
+      "sha256": "125e870a606c778a1ca08df352f155c4707b0ac4babb67a122cd18eb4a3b419e"
+    },
+    {
+      "path": "content_seed.json",
+      "bytes": 16073,
+      "sha256": "6e5a84fbcebe6b76c12ca82f567044c9869f3ea087cd782b230c0881a60f5ccd"
+    },
+    {
+      "path": "content_invalid.json",
+      "bytes": 69819,
+      "sha256": "475e70382d2975ea6399b82a0ee5414ef629b26f1050b96028b4e02dfb63f4e0"
+    },
+    {
+      "path": "expected_validation.json",
+      "bytes": 7929,
+      "sha256": "d6d9fc7595ff5a239d5b9f054c8099f0d5d7241212322218c6bd124d659c0414"
+    },
+    {
+      "path": "expected_public.json",
+      "bytes": 9241,
+      "sha256": "ce037368a94dd7ad80eeb589fc248d4bdaa97853de63dc1b0beb5306e9636e1c"
+    },
+    {
+      "path": "generate_benchmark.py",
+      "bytes": 2922,
+      "sha256": "696b85500854cdd51a10ee24b776c3c013e361dbbdfa3d9c4d9dd5d72a082c59"
+    },
+    {
+      "path": "partner_sources.md",
+      "bytes": 7161,
+      "sha256": "7edec95b4c5c67a136764a9ac16965d1a025c87c2c876814a1178b7e585115eb"
+    },
+    {
+      "path": "submission_checklist.md",
+      "bytes": 4523,
+      "sha256": "fa753ce0201dac392a0d34844ceac3fd4a0cf6ad8a986345e9379200af68a62d"
+    }
+  ]
+}

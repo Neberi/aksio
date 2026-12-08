@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Aksio — материалы{% endblock %}
+{% block content %}
+<h1>{{ section_title or "Материалы" }}</h1>
+<form method="get" action="/">
+  <label class="sr-only" for="search-q">Поиск по заголовку и тексту</label>
+  <input id="search-q" type="search" name="q" value="{{ q }}" placeholder="Поиск">
+  <label class="sr-only" for="filter-kind">Вид материала</label>
+  <select id="filter-kind" name="kind">
+    <option value="">Все виды</option>
+    {% for k in ["publication", "news", "event"] %}<option value="{{ k }}" {% if kind == k %}selected{% endif %}>{{ k | kind_ru }}</option>{% endfor %}
+  </select>
+  <label class="sr-only" for="filter-topic">Тема материала</label>
+  <select id="filter-topic" name="topic">
+    <option value="">Все темы</option>
+    {% for t in ["education", "history", "values", "society"] %}<option value="{{ t }}" {% if topic == t %}selected{% endif %}>{{ t | topic_ru }}</option>{% endfor %}
+  </select>
+  <button type="submit">Найти</button>
+</form>
+<p class="meta">Найдено материалов: {{ total }}</p>
+{% for it in items %}
+<div class="item">
+  <h2><a href="/items/{{ it.slug }}">{{ it.title }}</a></h2>
+  <div class="meta">{{ it.kind | kind_ru }} · {{ it.published_at | datetime_ru }} · {{ it.topics | map("topic_ru") | join(", ") }}</div>
+  <p>{{ it.summary }}</p>
+</div>
+{% else %}
+<p>Ничего не найдено.</p>
+{% endfor %}
+{% if last_page > 1 %}
+<p class="meta">Страница {{ page }} из {{ last_page }}
+  {% if page > 1 %}<a href="/?q={{ q | urlencode }}&kind={{ kind }}&topic={{ topic }}&page={{ page - 1 }}&page_size={{ page_size }}">← Предыдущая</a>{% endif %}
+  {% if page < last_page %}<a href="/?q={{ q | urlencode }}&kind={{ kind }}&topic={{ topic }}&page={{ page + 1 }}&page_size={{ page_size }}">Следующая →</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

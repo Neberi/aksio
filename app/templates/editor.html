@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Редактор — Aksio{% endblock %}
+{% block content %}
+<div class="editor-heading">
+  <div><h1>Редактор содержания</h1><p class="meta">Управление публикациями, новостями и мероприятиями</p></div>
+  <button id="logout" class="secondary" type="button">Выйти</button>
+</div>
+<div class="editor-layout">
+  <section class="panel">
+    <div class="section-heading"><h2>Материалы</h2></div>
+    <label for="filter">Поиск по материалам</label>
+    <input id="filter" type="search" placeholder="Заголовок, адрес записи или идентификатор">
+    <div class="table-wrap">
+      <table id="items-table">
+        <thead><tr><th scope="col">Материал</th><th scope="col">Статус</th><th scope="col">Версия</th><th scope="col">Действия</th></tr></thead>
+        <tbody>
+        {% for it in items %}
+          <tr data-search="{{ (it.title ~ ' ' ~ it.slug ~ ' ' ~ it.id)|lower }}">
+            <td><strong>{{ it.title }}</strong><small>{{ it.kind | kind_ru }} · адрес: {{ it.slug }}</small></td>
+            <td>{{ it.status | status_ru }}</td><td>{{ it.version }}</td>
+            <td class="actions">
+              <button type="button" class="small edit" data-id="{{ it.id }}" aria-label="Изменить {{ it.title }}">Изменить</button>
+              <button type="button" class="small secondary delete" data-id="{{ it.id }}" data-version="{{ it.version }}" data-title="{{ it.title }}">Удалить</button>
+              {% if it.status == 'draft' %}<button type="button" class="small publish" data-id="{{ it.id }}" data-version="{{ it.version }}">Опубликовать</button>{% endif %}
+              {% if it.status == 'published' %}<button type="button" class="small archive" data-id="{{ it.id }}" data-version="{{ it.version }}">В архив</button>{% endif %}
+              {% if it.status == 'archived' %}<button type="button" class="small restore" data-id="{{ it.id }}" data-version="{{ it.version }}">В черновик</button>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel">
+    <h2 id="form-title">Новый материал</h2>
+    <form id="item-form" class="stack">
+      <input id="item-id" type="hidden">
+      <input id="item-version" type="hidden">
+      <label for="kind">Вид материала</label>
+      <select id="kind" required><option value="publication">Публикация</option><option value="news">Новость</option><option value="event">Мероприятие</option></select>
+      <label for="title">Заголовок</label><input id="title" maxlength="160" required>
+      <label for="slug">Короткий адрес записи (латиницей)</label><input id="slug" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required>
+      <label for="summary">Краткое описание</label><textarea id="summary" maxlength="500" required></textarea>
+      <label for="body">Основной текст</label><textarea id="body" maxlength="20000" rows="7" required></textarea>
+      <label for="author">Автор</label><input id="author">
+      <fieldset><legend>Темы</legend>
+        {% for topic in ['education', 'history', 'values', 'society'] %}
+          <label class="check"><input type="checkbox" name="topics" value="{{ topic }}"> {{ topic | topic_ru }}</label>
+        {% endfor %}
+      </fieldset>
+      <div id="event-fields" class="stack hidden">
+        <label for="event-start">Начало мероприятия (формат даты со смещением часового пояса)</label><input id="event-start" placeholder="2026-12-20T10:00:00+03:00">
+        <label for="event-end">Окончание мероприятия (формат даты со смещением часового пояса)</label><input id="event-end" placeholder="2026-12-20T12:00:00+03:00">
+        <p class="hint">Формат: ГГГГ-ММ-ДДTЧЧ:ММ:СС±ЧЧ:ММ. Например: 2026-12-20T12:00:00+03:00.</p>
+      </div>
+      <label for="source-url">Источник (URL)</label><input id="source-url" type="url" placeholder="https://example.org/article">
+      <div class="form-actions"><button type="submit">Сохранить</button><button id="cancel-edit" class="secondary" type="button">Очистить</button></div>
+    </form>
+    <p id="editor-message" class="message" role="status" aria-live="polite"></p>
+  </section>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const message = $("editor-message");
+const rows = [...document.querySelectorAll("#items-table tbody tr")];
+function clearForm() {
+  $("item-form").reset(); $("item-id").value = ""; $("item-version").value = "";
+  $("form-title").textContent = "Новый материал"; $("event-fields").classList.add("hidden"); message.textContent = "";
+}
+function setEventFields() { $("event-fields").classList.toggle("hidden", $("kind").value !== "event"); }
+$("kind").addEventListener("change", setEventFields);
+$("cancel-edit").addEventListener("click", clearForm);
+$("filter").addEventListener("input", (event) => {
+  const q = event.target.value.toLocaleLowerCase();
+  rows.forEach(row => row.hidden = !row.dataset.search.includes(q));
+});
+const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+async function api(url, options={}) {
+  const response = await fetch(url, {...options, headers: {"Content-Type": "application/json", "X-CSRF-Token": csrfToken, ...(options.headers || {})}});
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(readableError(data, response.status));
+  return data;
+}
+const validationMessages = {
+  ID_FORMAT: "Идентификатор должен содержать только латинские буквы, цифры, дефис или подчёркивание.",
+  SLUG_FORMAT: "Короткий адрес должен состоять из строчных латинских букв, цифр и дефисов.",
+  ID_DUPLICATE: "Такой идентификатор уже используется.", SLUG_DUPLICATE: "Такой короткий адрес уже используется.",
+  KIND_ENUM: "Выберите допустимый вид материала.", STATUS_ENUM: "Недопустимый статус записи.",
+  TITLE_LENGTH: "Заголовок не должен превышать 160 символов.", SUMMARY_LENGTH: "Краткое описание не должно превышать 500 символов.",
+  BODY_LENGTH: "Основной текст не должен превышать 20 000 символов.", TITLE_BLANK: "Укажите заголовок.", BODY_BLANK: "Основной текст не может быть пустым.",
+  AUTHOR_TYPE: "Проверьте поле автора.", TOPICS_EMPTY: "Выберите хотя бы одну тему.", TOPICS_DUPLICATE: "Одна и та же тема выбрана несколько раз.",
+  TOPIC_ENUM: "Выбрана неизвестная тема.", TIMESTAMP_FORMAT: "Проверьте дату и время: укажите корректную дату и часовой пояс.",
+  SOURCE_URL_FORMAT: "Укажите корректную ссылку, начинающуюся с http:// или https://.", VERSION_TYPE: "Некорректный номер версии.",
+  VERSION_RANGE: "Номер версии должен быть положительным целым числом.", REQUIRED: "Заполните обязательное поле.", UNKNOWN_FIELD: "Передано неизвестное поле.",
+  ITEM_TYPE: "Некорректный формат записи.", CREATED_AFTER_UPDATED: "Дата создания не может быть позже даты изменения.",
+  PUBLISHED_AT_REQUIRED: "Для опубликованной записи укажите дату публикации.", DRAFT_PUBLISHED_AT_NOT_NULL: "У черновика не должно быть даты публикации.",
+  ARCHIVED_PUBLISHED_AT_REQUIRED: "Для архивной записи должна сохраняться дата публикации.", PUBLISHED_AT_OUT_OF_RANGE: "Дата публикации должна находиться между датой создания и датой изменения.",
+  EVENT_START_REQUIRED: "Для мероприятия укажите дату и время начала.", EVENT_END_REQUIRED: "Для мероприятия укажите дату и время окончания.",
+  EVENT_TIME_ORDER: "Окончание мероприятия должно быть позже его начала.", NON_EVENT_START_NOT_NULL: "У публикации или новости не должно быть даты начала мероприятия.",
+  NON_EVENT_END_NOT_NULL: "У публикации или новости не должно быть даты окончания мероприятия."
+};
+function readableError(data, status) {
+  if (data.errors) return data.errors.map(e => {
+    const message = validationMessages[e.code] || "Проверьте данные записи.";
+    const position = Number.isInteger(e.index) ? ` Запись №${e.index + 1}.` : "";
+    return position + " " + message;
+  }).join(" ");
+  const detail = data.detail;
+  const messages = {
+    "version conflict; reload the item": "Запись уже изменилась. Обновите страницу и повторите действие.",
+    "not found": "Запись не найдена.", "invalid token": "Неверный токен доступа.",
+    "expected_version is required": "Не удалось определить версию записи. Обновите страницу.",
+    "expected_version must be a positive integer": "Некорректная версия записи. Обновите страницу.",
+    "authentication required": "Для выполнения действия необходимо войти в редактор.",
+    "invalid or expired session": "Сеанс завершён. Войдите в редактор повторно.",
+    "forbidden": "Недостаточно прав для выполнения действия.",
+    "CSRF token required": "Не удалось подтвердить безопасность запроса. Обновите страницу.",
+    "invalid CSRF token": "Проверка безопасности не пройдена. Обновите страницу."
+  };
+  if (typeof detail === "string" && messages[detail]) return messages[detail];
+  if (typeof detail === "string" && detail.startsWith("transition ")) return "Это действие недоступно для текущего статуса записи.";
+  if (status === 401) return "Необходимо войти в редактор.";
+  if (status === 403) return "Запрос отклонён проверкой безопасности. Обновите страницу и повторите действие.";
+  if (status === 409) return "Данные изменились или действие недоступно. Обновите страницу.";
+  if (status === 422) return "Проверьте заполнение обязательных полей.";
+  return "Не удалось выполнить действие. Проверьте данные и повторите попытку.";
+}
+document.querySelectorAll(".edit").forEach(button => button.addEventListener("click", async () => {
+  try {
+    const data = await api("/editor/api/items");
+    const item = data.items.find(x => x.id === button.dataset.id);
+    if (!item) throw new Error("Запись не найдена");
+    $("item-id").value = item.id; $("item-version").value = item.version;
+    for (const key of ["kind", "title", "slug", "summary", "body", "author", "source_url"]) $(key).value = item[key] || "";
+    document.querySelectorAll('input[name="topics"]').forEach(c => c.checked = item.topics.includes(c.value));
+    $("event-start").value = item.event_start || ""; $("event-end").value = item.event_end || "";
+    $("form-title").textContent = "Редактирование: " + item.title; setEventFields(); message.textContent = "Загружена версия записи №" + item.version + ".";
+    window.scrollTo({top: 0, behavior: "smooth"});
+  } catch (error) { message.textContent = error.message; }
+}));
+$("item-form").addEventListener("submit", async (event) => {
+  event.preventDefault(); message.textContent = "Сохраняем запись…";
+  const item = {
+    kind: $("kind").value,
+    slug: $("slug").value, title: $("title").value, summary: $("summary").value,
+    body: $("body").value, author: $("author").value,
+    topics: [...document.querySelectorAll('input[name="topics"]:checked')].map(c => c.value),
+    event_start: $("kind").value === "event" ? $("event-start").value : null,
+    event_end: $("kind").value === "event" ? $("event-end").value : null,
+    source_url: $("source-url").value
+  };
+  try {
+    if ($("item-id").value) {
+      const itemId = $("item-id").value;
+      item.expected_version = Number($("item-version").value);
+      await api("/editor/api/items/" + encodeURIComponent(itemId), {method: "PUT", body: JSON.stringify(item)});
+    } else {
+      item.id = "item-" + crypto.randomUUID();
+      await api("/editor/api/items", {method: "POST", body: JSON.stringify(item)});
+    }
+    window.location.reload();
+  } catch (error) { message.textContent = error.message; }
+});
+document.querySelectorAll(".delete").forEach(button => button.addEventListener("click", async () => {
+  const title = button.dataset.title || "эту запись";
+  if (!window.confirm(`Удалить «${title}»? Это действие нельзя отменить.`)) return;
+  try {
+    await api("/editor/api/items/" + encodeURIComponent(button.dataset.id), {
+      method: "DELETE",
+      body: JSON.stringify({expected_version: Number(button.dataset.version)})
+    });
+    window.location.reload();
+  } catch (error) { message.textContent = error.message; }
+}));
+for (const action of ["publish", "archive", "restore"]) {
+  document.querySelectorAll("." + action).forEach(button => button.addEventListener("click", async () => {
+    const endpoint = action === "publish" ? "publish" : action;
+    try {
+      await api(`/editor/api/items/${encodeURIComponent(button.dataset.id)}/${endpoint}`, {method: "POST", body: JSON.stringify({expected_version: Number(button.dataset.version)})});
+      window.location.reload();
+    } catch (error) { message.textContent = error.message; }
+  }));
+}
+$("logout").addEventListener("click", async () => {
+  try {
+    const response = await fetch("/editor/logout", {method: "POST", headers: {"X-CSRF-Token": csrfToken}});
+    if (!response.ok) throw new Error("Не удалось завершить сеанс. Обновите страницу и повторите попытку.");
+    window.location.href = "/editor/login";
+  } catch (error) { message.textContent = error.message; }
+});
+</script>
+{% endblock %}
